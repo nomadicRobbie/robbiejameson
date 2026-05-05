@@ -1,0 +1,1 @@
+{"root":["./src/env.d.ts","./src/main.ts","./src/composables/useapi.ts","./src/composables/usegame.ts","./src/types/game.ts","./src/app.vue","./src/components/choicepanel.vue","./src/components/pixelillustration.vue","./src/components/terminalmessage.vue","./src/components/textinput.vue","./src/views/gameview.vue","./vite.config.ts"],"errors":true,"version":"5.7.3"}
