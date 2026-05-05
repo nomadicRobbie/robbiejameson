@@ -43,6 +43,17 @@
         <p class="line dim redact-note">more than what's listed here.</p>
       </div>
 
+      <div class="block">
+        <h2 class="section-label">[ links ]</h2>
+        <p class="line">
+          <a href="https://github.com/nomadicRobbie" target="_blank" rel="noopener noreferrer" class="ext-link">github</a>
+          <span class="link-sep">&middot;</span>
+          <a href="https://www.linkedin.com/in/robbie-jameson-93349b3b3/" target="_blank" rel="noopener noreferrer" class="ext-link">linkedin</a>
+          <span class="link-sep">&middot;</span>
+          <a href="mailto:robbie.jameson.123@gmail.com" class="ext-link">reach out</a>
+        </p>
+      </div>
+
       <div class="nudge">
         <p>there's a better version of this. you chose not to see it.</p>
         <router-link to="/" class="back-link">go back and unlock →</router-link>
@@ -171,5 +182,20 @@
 
 .back-link:hover {
   color: var(--amber-hi);
+}
+
+.ext-link {
+  color: var(--text-mid);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.ext-link:hover {
+  color: var(--amber);
+}
+
+.link-sep {
+  margin: 0 0.5rem;
+  color: var(--border-strong);
 }
 </style>

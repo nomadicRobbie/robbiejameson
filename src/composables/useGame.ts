@@ -334,15 +334,14 @@ export function useGame() {
     if (confVerdict === "backed_up") {
       lines.push(msg("robbie", "you know yourself."));
       if (claimed === "high")   lines.push(msg("robbie", "and you backed it up."));
-      else if (claimed === "low") lines.push(msg("robbie", "you said you weren't fast. you weren't. at least it's accurate."));
+      else if (claimed === "low") lines.push(msg("robbie", "you called it accurately. that kind of self-awareness is useful."));
       else                      lines.push(msg("robbie", "you said it depends. it did."));
     } else if (confVerdict === "overconfident") {
-      lines.push(msg("robbie", "the numbers and the self-image didn't quite meet."));
-      lines.push(msg("robbie", "that gap is information."));
+      lines.push(msg("robbie", "the numbers landed a little differently than expected."));
+      lines.push(msg("robbie", "that happens. it's still useful data."));
     } else {
-      lines.push(msg("robbie", "you undersold yourself."));
-      lines.push(msg("robbie", "your reactions disagreed with your self-assessment."));
-      lines.push(msg("robbie", "worth knowing."));
+      lines.push(msg("robbie", "you sold yourself short."));
+      lines.push(msg("robbie", "your reactions had more in them than you gave yourself credit for."));
     }
 
     // green track: what the money question revealed
@@ -358,12 +357,12 @@ export function useGame() {
 
     // yellow: communication under pressure
     if (comms === "high") {
-      lines.push(msg("robbie", "you're honest under pressure. the hard version, not the easy one."));
+      lines.push(msg("robbie", "you lean into the honest conversation, even when it's uncomfortable."));
     } else if (comms === "medium") {
-      lines.push(msg("robbie", "careful about when and how you're direct."));
+      lines.push(msg("robbie", "you pick your moments with honesty. thoughtful about it."));
     } else {
-      lines.push(msg("robbie", "you protect the feeling over the fact sometimes."));
-      lines.push(msg("robbie", "not always wrong. but it catches up."));
+      lines.push(msg("robbie", "you lead with care for the other person."));
+      lines.push(msg("robbie", "there's real value in that."));
     }
 
     // blue: maze approach
@@ -376,13 +375,13 @@ export function useGame() {
 
     // synthesis
     if (confVerdict === "backed_up" && comms === "high") {
-      lines.push(msg("robbie", "self-aware and honest. that's a good combination."));
+      lines.push(msg("robbie", "self-aware and direct. that's a good combination to work with."));
     } else if (confVerdict === "overconfident" && comms === "low") {
-      lines.push(msg("robbie", "two gaps. both closeable."));
+      lines.push(msg("robbie", "you lean toward optimism in both directions. there are worse traits."));
     } else if (confVerdict === "underestimated" && comms === "high") {
-      lines.push(msg("robbie", "you underrate yourself but not your obligations. interesting."));
+      lines.push(msg("robbie", "you hold yourself to a higher standard than you'd hold others. i respect that."));
     } else {
-      lines.push(msg("robbie", "that's what i've got."));
+      lines.push(msg("robbie", "that's the picture."));
     }
 
     lines.push(msg("robbie", "now go look at the work."));

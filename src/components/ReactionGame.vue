@@ -97,9 +97,9 @@ const CONFIG = {
 } as const
 
 const THRESHOLDS = {
-  easy:   { high: 480, medium: 820 },
-  medium: { high: 330, medium: 580 },
-  hard:   { high: 220, medium: 420 },
+  easy:   { high: 280, medium: 380 },
+  medium: { high: 230, medium: 330 },
+  hard:   { high: 200, medium: 280 },
 } as const
 
 type DiffKey = keyof typeof CONFIG
