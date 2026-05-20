@@ -120,13 +120,18 @@ export function useRed() {
         difficulty === "easy"   ? msg("robbie", "well no pressure then...") :
                                   msg("robbie", "let's see what maybe looks like...");
 
+      const isTouch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+      const controlsMsg = isTouch
+        ? msg("narrator", "tap the button when it lights up green.")
+        : msg("narrator", "press q w a s — or click. whichever is faster.");
+
       return {
         messages: [
           setup,
           msg("narrator", "it's simple."),
           msg("narrator", "a button will light up."),
           msg("narrator", "press it as fast as you can."),
-          msg("narrator", "use the keys or the mouse, whatever you like."),
+          controlsMsg,
           msg("narrator", "ready?"),
         ],
         nextChoices: [

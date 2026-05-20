@@ -5,53 +5,31 @@
     </header>
 
     <main class="content">
-      <p class="label">the plain version</p>
-
-      <div class="block">
-        <p class="line">Robbie Jameson. Software developer. Dunedin, NZ.</p>
-        <p class="line">Three years building production apps — Vue 3, TypeScript, Elixir, Stripe, WebSockets.</p>
-        <p class="line">Available for the right work.</p>
-      </div>
-
-      <div class="block">
-        <h2 class="section-label">[ experience ]</h2>
-        <p class="line">Beamy &nbsp;·&nbsp; Frontend Developer &nbsp;·&nbsp; 2022 – present</p>
-        <p class="line muted">Composition API, custom composables, <span class="redacted">real-time WebSocket architecture and ████████████████</span>.</p>
-        <p class="line dim"><span class="redacted">████████████████████████████████████████████████████████</span></p>
-      </div>
-
       <div class="block">
         <h2 class="section-label">[ builds ]</h2>
-        <p class="line muted">A handful of things built outside of work.</p>
-        <p class="line dim">
-          <span class="redacted">████████████████████</span> &nbsp;·&nbsp;
-          <span class="redacted">████████████████████</span> &nbsp;·&nbsp;
-          <span class="redacted">████████████</span>
-        </p>
-        <p class="line dim redact-note">unlock to see what they actually are.</p>
-      </div>
-
-      <div class="block">
-        <h2 class="section-label">[ about ]</h2>
-        <p class="line muted">"<span class="redacted">████████████████████████████████████████████████████████████████</span>"</p>
-        <p class="line dim redact-note">something he said. unlock to find out what.</p>
-      </div>
-
-      <div class="block">
-        <h2 class="section-label">[ skills ]</h2>
-        <p class="line muted">Vue 3 &nbsp;·&nbsp; TypeScript &nbsp;·&nbsp; Elixir &nbsp;·&nbsp; <span class="redacted">████████ · ████████████ · ███████</span></p>
-        <p class="line dim redact-note">more than what's listed here.</p>
-      </div>
-
-      <div class="block">
-        <h2 class="section-label">[ links ]</h2>
-        <p class="line">
-          <a href="https://github.com/nomadicRobbie" target="_blank" rel="noopener noreferrer" class="ext-link">github</a>
-          <span class="link-sep">&middot;</span>
-          <a href="https://www.linkedin.com/in/robbie-jameson-93349b3b3/" target="_blank" rel="noopener noreferrer" class="ext-link">linkedin</a>
-          <span class="link-sep">&middot;</span>
-          <a href="mailto:robbie.jameson.123@gmail.com" class="ext-link">reach out</a>
-        </p>
+        <p class="line muted bypass-note">These are some of the projects I've built or contributed to. If you'd like to see them in more depth — with stack details, screenshots, and full context — I'd invite you to go back and take the intended route.</p>
+        <div class="build-list">
+          <div class="build-entry">
+            <a href="https://earthtooven.co.uk/" target="_blank" rel="noopener noreferrer" class="ext-link">Earth to Oven</a>
+            <span class="entry-sep">—</span>
+            <span class="entry-desc">Full e-commerce platform for a seasonal street food brand, built end to end.</span>
+          </div>
+          <div class="build-entry">
+            <a href="https://gelatojunkie.nz/" target="_blank" rel="noopener noreferrer" class="ext-link">Gelato Junkie</a>
+            <span class="entry-sep">—</span>
+            <span class="entry-desc">Vibrant site for a Dunedin gelato brand, delivered as part of a team.</span>
+          </div>
+          <div class="build-entry">
+            <a href="https://beamy.nz/" target="_blank" rel="noopener noreferrer" class="ext-link">Beamy</a>
+            <span class="entry-sep">—</span>
+            <span class="entry-desc">Point of sale platform I help build and maintain — real-time, multi-terminal, production retail.</span>
+          </div>
+          <div class="build-entry">
+            <a href="https://blnk.nz" target="_blank" rel="noopener noreferrer" class="ext-link">blnk.nz</a>
+            <span class="entry-sep">—</span>
+            <span class="entry-desc">Full-stack ecosystem in active development. Frontend is live.</span>
+          </div>
+        </div>
       </div>
 
       <div class="nudge">
@@ -110,50 +88,10 @@
   margin: 0 0 0.3rem;
 }
 
-.label {
-  font-size: 0.65rem;
-  letter-spacing: 0.18em;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  margin: 0;
-}
-
-.line {
-  font-size: 0.88rem;
-  color: var(--text-mid);
-  line-height: 1.8;
-  margin: 0;
-}
-
 .line.muted {
   color: var(--text-dim);
   font-size: 0.82rem;
-}
-
-.line.dim {
-  color: var(--text-dim);
-  font-size: 0.78rem;
-}
-
-.redact-note {
-  font-style: italic;
-}
-
-.redacted {
-  display: inline-block;
-  background: var(--text-dim);
-  color: transparent;
-  border-radius: 1px;
-  user-select: none;
-  opacity: 0.35;
-  vertical-align: middle;
-  line-height: 1;
-}
-
-.contact {
-  font-size: 0.82rem;
-  color: var(--text-dim);
-  letter-spacing: 0.04em;
+  line-height: 1.8;
   margin: 0;
 }
 
@@ -194,8 +132,32 @@
   color: var(--amber);
 }
 
-.link-sep {
-  margin: 0 0.5rem;
+.bypass-note {
+  margin-bottom: 0.6rem;
+}
+
+.build-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.build-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.entry-sep {
+  font-size: 0.78rem;
   color: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.entry-desc {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  line-height: 1.6;
 }
 </style>
