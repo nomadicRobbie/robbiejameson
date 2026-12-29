@@ -128,6 +128,7 @@ export const SKILLS: SkillGroup[] = [
     head: "other",
     items: [
       { name: "C# / Unity", tier: "occasional", note: "Event-driven UI, gameplay loops, performance-sensitive code — ongoing pathway into .NET." },
+      { name: "Claude", tier: "daily", note: "My everyday AI pair for planning, building and reviewing code." },
       { name: "Client delivery", tier: "daily", note: "Requirements through UX, implementation, handover. Five years of lodge ops gave me the operational muscle." },
       { name: "Writing", tier: "daily", note: "PRs, RFCs, post-mortems. The clearer the writing, the cheaper the meeting." },
     ],

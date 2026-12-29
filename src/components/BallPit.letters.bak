@@ -1,0 +1,256 @@
+<template>
+  <div class="pit" ref="pit">
+    <ul>
+      <li
+        v-for="(s, i) in skills"
+        :key="s.name"
+        ref="els"
+        class="ball"
+        :class="`ball--${s.tier}`"
+        :style="{ width: `${SIZE[s.tier]}px` }"
+      >
+        <!-- the words wrap round the ball, away from the viewer at each side -->
+        <span class="label" role="img" :aria-label="s.name">
+          <span v-for="(line, n) in lines(s.name)" :key="n" class="line" aria-hidden="true">
+            <span v-for="(char, c) in line" :key="c" class="char" :style="wrapped(c, line.length, s.tier, n === 0 && lines(s.name).length > 1, lines(s.name).length === 1)">{{ char }}</span>
+          </span>
+        </span>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+import { SKILLS } from '@/data'
+import { EVERY, lanes, spawn, stepPit, type Ball } from '@/ballPit'
+
+// in order of use: daily go first, so they settle at the bottom
+const ORDER = ['daily', 'often', 'occasional']
+const skills = SKILLS.flatMap(g => g.items).sort((a, b) => ORDER.indexOf(a.tier) - ORDER.indexOf(b.tier))
+const SIZE = { daily: 108, often: 92, occasional: 80 } // diameter at full width: bigger = used more
+
+// long names break at the space nearest the middle
+function lines(name: string) {
+  const spaces = [...name.matchAll(/ /g)].map(m => m.index!)
+  if (name.length < 10 || !spaces.length) return [name]
+  const cut = spaces.sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2))[0]
+  return [name.slice(0, cut), name.slice(cut + 1)]
+}
+
+// where one letter lands on a ball: turned away, so narrower, shorter and closer to its neighbour
+function wrapped(c: number, length: number, tier: keyof typeof SIZE, top: boolean, single: boolean) {
+  const LETTER = 0.52 // typical letter width, in em
+  const radius = (SIZE[tier] / 2 / 14.4) * 0.95 // in em; smaller curves more
+  const angle = ((c - (length - 1) / 2) * LETTER) / radius
+  const depth = Math.cos(angle)
+  // the top of two lines arches, the other line cups, like the two halves of a ball
+  const bend = top ? -1 : 1
+  // a single line swells in the middle; `spread` moves letters apart to make room
+  const mid = (length - 1) / 2
+  const grow = (i: number) => (single ? 0.4 * (1 - ((i - mid) / (mid + 0.5)) ** 2) : 0)
+  const size = 1 + grow(c)
+  let spread = 0
+  for (let i = 0; i < length; i++) {
+    const before = Math.max(0, Math.min(1, c - i + 0.5)) // how much of letter i is left of this one
+    const fromMiddle = Math.max(0, Math.min(1, mid - i + 0.5))
+    spread += (before - fromMiddle) * grow(i) * LETTER
+  }
+  return {
+    // the ends move and lean a little, as a line round a ball does
+    transform: `translate(${(Math.sin(angle) - angle) * radius + spread}em, ${(depth - 1) * 0.7 * bend}em) rotate(${Math.sin(angle) * -12 * bend}deg) scale(${depth * 1.1 * size}, ${(0.65 + depth * 0.5) * size})`,
+    opacity: 0.55 + depth * 0.45,
+  }
+}
+
+const pit = ref<HTMLElement>()
+const els = ref<HTMLElement[]>([])
+let balls: Ball[] = []
+let spins: { a: number; v: number }[] = [] // angle and turning speed, in radians
+const TILT = 0.5 // as far as a label turns either way, so it can still be read
+let frame = 0
+let last = 0
+let owed = 0
+let still = 0
+let dropped = false
+let order: number[] = []
+let wait = 0 // steps until the next bubble is let go
+
+const scale = () => Math.max(0.68, Math.min(1, pit.value!.clientWidth / 850))
+
+// written straight to the elements: 24 balls a frame is no job for re-rendering
+function paint() {
+  const k = scale()
+  balls.forEach((b, i) => {
+    const el = els.value[i]
+    el.style.width = `${b.r * 2}px`
+    el.style.fontSize = `${0.9 * k}rem`
+    el.style.translate = `${b.x - b.r}px ${b.y - b.r}px`
+    el.style.visibility = 'visible'
+    // only the lettering turns: the shine stays where the light is
+    ;(el.firstElementChild as HTMLElement).style.rotate = `${spins[i].a}rad`
+  })
+}
+
+function tick(now: number) {
+  // fixed steps, so it falls at the same speed on any screen
+  owed += Math.min(now - (last || now), 100)
+  last = now
+  const { clientWidth: w, clientHeight: h } = pit.value!
+  let moved = 1
+  for (; owed >= 1000 / 60; owed -= 1000 / 60) {
+    if (balls.length < skills.length && --wait <= 0) {
+      letGo()
+      wait = EVERY
+    }
+    moved = stepPit(balls, w, h)
+    balls.forEach((b, i) => {
+      // moving sideways rolls a bubble, and the turn eases off
+      const s = spins[i]
+      s.v = s.v * 0.95 + ((b.x - b.px) / b.r) * 0.03
+      s.a = Math.max(-TILT, Math.min(TILT, (s.a + s.v) * 0.998))
+    })
+  }
+  paint()
+  still = balls.length === skills.length && moved < 0.15 ? still + 1 : 0
+  frame = still < 30 ? requestAnimationFrame(tick) : 0
+}
+
+function run() {
+  still = 0
+  if (frame) return
+  last = 0
+  frame = requestAnimationFrame(tick)
+}
+
+/** Let the next bubble go from just above the top of the screen. */
+function letGo() {
+  const n = balls.length
+  const r = (SIZE[skills[n].tier] * scale()) / 2
+  const top = Math.min(0, -pit.value!.getBoundingClientRect().top)
+  spins.push({ a: 0, v: (Math.random() - 0.5) * 0.02 }) // each leaves with a little spin
+  balls.push(spawn(r, order[n % order.length], order.length, pit.value!.clientWidth, top))
+}
+
+function release() {
+  const { clientWidth: w, clientHeight: h } = pit.value!
+  reset()
+  dropped = true
+  balls = []
+  spins = []
+  wait = 0
+  order = lanes(w, (SIZE.daily * scale()) / 2)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // no falling: let them all go, settle, then show the result
+    while (balls.length < skills.length) {
+      letGo()
+      for (let i = 0; i < EVERY; i++) stepPit(balls, w, h)
+    }
+    for (let i = 0; i < 900; i++) stepPit(balls, w, h)
+    return paint()
+  }
+  run()
+}
+
+function reset() {
+  cancelAnimationFrame(frame)
+  frame = 0
+  els.value.forEach(el => (el.style.visibility = 'hidden'))
+}
+
+// the cursor knocks balls about
+function shove(e: PointerEvent) {
+  if (!dropped || !balls.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const r = pit.value!.getBoundingClientRect()
+  const x = e.clientX - r.left, y = e.clientY - r.top
+  for (const b of balls) {
+    const dx = b.x - x, dy = b.y - y
+    const gap = Math.hypot(dx, dy) || 1
+    const reach = b.r + 14
+    if (gap >= reach) continue
+    b.x += (dx / gap) * (reach - gap) * 0.35
+    b.y += (dy / gap) * (reach - gap) * 0.35
+    run()
+  }
+}
+
+let watcher: IntersectionObserver
+
+// starts the moment the page does; rains again each time you come back after seeing the pit
+onMounted(() => {
+  release()
+  addEventListener('pointermove', shove)
+  addEventListener('pointerdown', shove)
+  let seen = false
+  watcher = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio >= 0.35) {
+      seen = true
+      if (!dropped) release()
+    } else if (!entry.isIntersecting && seen) {
+      seen = false
+      dropped = false
+      reset()
+    }
+  }, { threshold: [0, 0.35] })
+  watcher.observe(pit.value!)
+})
+
+onUnmounted(() => {
+  watcher.disconnect()
+  removeEventListener('pointermove', shove)
+  removeEventListener('pointerdown', shove)
+  cancelAnimationFrame(frame)
+})
+</script>
+
+<style scoped>
+.pit {
+  position: relative;
+  height: 440px;
+  border: 1px solid var(--border-strong);
+  border-top: 0; /* open: the balls come in from above */
+  border-radius: 0 0 24px 24px;
+}
+ul { list-style: none; }
+
+.ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  pointer-events: none;
+  /* round, glossy lettering, lit from the same side as the glints */
+  font-family: 'Fredoka', var(--font);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #14492f;
+  text-shadow: -1px -1px 0 rgb(255 255 255 / .9), 0 0 8px rgb(255 255 255 / .8), 1px 2px 3px rgb(20 73 47 / .25);
+  /* a soap bubble: clear middle, tinted rim, two glints */
+  --tint: 255 255 255;
+  --fill: .12;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 255 255 / .95) 0 6%, transparent 16%),
+    radial-gradient(circle at 70% 80%, rgb(255 255 255 / .6) 0 3%, transparent 12%),
+    radial-gradient(circle, rgb(var(--tint) / var(--fill)) 45%, rgb(var(--tint) / calc(var(--fill) + .35)) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--tint) / .55),
+    inset 8px -6px 18px rgb(64 196 190 / .2),
+    inset -8px 6px 18px rgb(255 158 128 / .18),
+    0 8px 16px -10px rgb(0 0 0 / .25);
+}
+.label { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.line { white-space: pre; }
+.char { display: inline-block; white-space: pre; }
+.ball--daily { --tint: 19 122 75; --fill: .34; }
+.ball--often { --tint: 64 170 125; --fill: .14; }
+.ball--occasional { box-shadow: inset 0 0 0 1px var(--border-strong), inset 8px -6px 18px rgb(64 196 190 / .2), inset -8px 6px 18px rgb(255 158 128 / .18), 0 8px 16px -10px rgb(0 0 0 / .25); }
+
+@media (max-width: 720px) {
+  .pit { height: 480px; }
+}
+</style>

@@ -2,7 +2,7 @@
   <div class="shell">
     <PortfolioTopbar />
     <main class="page page--wide">
-      <section class="hero">
+      <section class="hero pins">
         <span class="eyebrow rise d-1">portfolio</span>
         <h1 class="display rise d-2">
           Robbie <em>Jameson</em>.
@@ -15,13 +15,13 @@
           software I wish I’d had, and anything I like the sound of.
         </p>
         <div class="actions rise d-3">
-          <router-link to="/builds" class="button button--solid">see the work</router-link>
+          <router-link to="/builds" class="button button--solid">see my work</router-link>
           <a :href="`mailto:${PROFILE.email}`" class="button">get in touch</a>
           <span class="available">{{ PROFILE.available }}</span>
         </div>
       </section>
 
-      <section class="block">
+      <section class="block pins">
         <div class="block__head">
           <h2 class="peek__title">what I work with</h2>
           <router-link to="/skills" class="peek__more">skills in detail →</router-link>
@@ -130,6 +130,8 @@ const stack = ['Vue 3', 'Vite', 'TypeScript', 'CSS variables']
 </script>
 
 <style scoped>
+/* a pin where the bubbles fall; its point, 2px in from the top left, does the popping */
+.pins { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M2 2 L20 17 L17 20 Z' fill='%23c9d1cf' stroke='%2314492f' stroke-width='1'/><circle cx='23' cy='23' r='7.5' fill='%23137a4b' stroke='%2314492f'/><circle cx='20.5' cy='20.5' r='2.2' fill='%23fff' opacity='.85'/></svg>") 2 2, crosshair; }
 .hero {
   min-height: 82svh;
   justify-content: center;
