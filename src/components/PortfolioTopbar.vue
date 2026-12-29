@@ -61,7 +61,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { SECTIONS } from '@/composables/useUnlocked'
+import { SECTIONS } from '@/sections'
 
 const sections = [...SECTIONS, { path: '/procrastinate', label: 'procrastinate' }]
 
@@ -98,7 +98,6 @@ watch(() => route.path, closeMenu)
   border: none;
   cursor: pointer;
   padding: 0;
-  justify-self: end;
 }
 
 .menu-btn__bar {

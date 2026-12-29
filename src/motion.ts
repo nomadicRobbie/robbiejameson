@@ -9,8 +9,7 @@ export function followCursor() {
   marble.className = 'marble'
   const show = (on: boolean) => document.body.classList.toggle('marble-on', on)
   // scrolling or leaving the window moves things without a pointermove
-  // capture, because the games scroll inside their own box
-  addEventListener('scroll', () => show(false), { passive: true, capture: true })
+  addEventListener('scroll', () => show(false), { passive: true })
   // a click can remove the container under the cursor
   addEventListener('click', (e) => requestAnimationFrame(() => {
     if (!document.elementFromPoint(e.clientX, e.clientY)?.closest(CARDS)) show(false)

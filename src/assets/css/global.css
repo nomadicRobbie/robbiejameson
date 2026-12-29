@@ -28,8 +28,8 @@
   --pad: 1.5rem;
 }
 
-/* dark terminal theme, /procrastinate only */
-body.terminal-mode {
+/* dark theme, /procrastinate only */
+body.dark {
   --bg:       #0b120f;
   --bg-panel: rgb(255 255 255 / .05);
   --border:   #1f2e27;
@@ -42,8 +42,6 @@ body.terminal-mode {
 
   --amber:    #6fbf8f;
   --amber-hi: #93d9ae;
-
-  --font:      'JetBrains Mono', ui-monospace, monospace;
 
   --glow-1: rgb(79 121 66 / .38);
   --glow-2: rgb(38 128 124 / .24);
@@ -65,7 +63,7 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-body.terminal-mode ::selection { background: #1f3b2d; }
+body.dark ::selection { background: #1f3b2d; }
 
 body {
   background: var(--bg);
@@ -88,16 +86,6 @@ body {
 a { color: inherit; text-decoration: none; }
 
 /* ── Animations ─────────────────────────────────────────────────────────── */
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-@keyframes fadein {
-  from { opacity: 0; transform: translateY(3px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }

@@ -1,126 +1,144 @@
 <template>
   <div class="rg">
 
+    <p v-if="phase === 'intro'" class="panel__note rg-how">
+      Keep your eyes peeled for the green light!
+      <template v-if="touch">Tap it as fast as you can, then get ready for the next one.</template>
+      <template v-else>Hit its key as fast as you can: W, A, S or D. Clicking counts too.</template>
+    </p>
+
     <!-- progress bar: depletes as flashes complete -->
-    <div class="rg-bar">
-      <div
-        class="rg-bar__fill"
-        :style="{ transform: `scaleX(${1 - progress})` }"
-      />
+    <div v-else-if="phase !== 'done'" class="rg-bar">
+      <div class="rg-bar__fill" :style="{ transform: `scaleX(${1 - progress})` }" />
     </div>
 
-    <!-- arena: 2×2 grid of buttons -->
-    <div class="rg-arena" role="region" aria-label="Reaction speed game">
+    <!-- four lights: laid out like the W A S D keys, or 2×2 on a touch screen -->
+    <div v-if="phase !== 'done'" class="rg-arena" role="region" aria-label="Reaction speed game">
       <button
-        v-for="i in 4"
-        :key="i - 1"
-        class="rg-cell"
-        :aria-label="`Button ${KEY_LABELS[i - 1]}`"
+        v-for="(key, i) in KEYS"
+        :key="key"
+        :class="['rg-cell', `rg-cell--${key}`]"
+        :aria-label="`Button ${key.toUpperCase()}`"
         :disabled="phase !== 'active'"
-        @click="onButtonTap(i - 1)"
+        @click="onButtonTap(i)"
       >
         <div
-          v-for="id in ringsPerButton[i - 1]"
+          v-for="id in ringsPerButton[i]"
           :key="id"
           class="rg-ring"
-          :class="activeButton === i - 1 ? 'rg-ring--go' : 'rg-ring--wait'"
+          :class="activeButton === i ? 'rg-ring--go' : 'rg-ring--wait'"
         />
         <div
           class="rg-circle"
           :class="{
-            'rg-circle--go':   phase === 'active' && activeButton === i - 1,
-            'rg-circle--done': phase === 'done',
+            'rg-circle--go':   phase === 'active' && activeButton === i,
+            'rg-circle--wrong': wrongButton === i,
           }"
         />
-        <span class="rg-key">{{ KEY_LABELS[i - 1] }}</span>
+        <span class="rg-key">{{ key.toUpperCase() }}</span>
       </button>
     </div>
 
-    <!-- reaction time flash -->
-    <Transition name="rt">
-      <div v-if="lastTime !== null" class="rg-rt" role="alert">
-        {{ lastTime >= currentTimeout ? '—' : lastTime + 'ms' }}
-      </div>
-    </Transition>
+    <template v-if="phase === 'intro'">
+      <button class="button button--solid" @click="start">go</button>
+      <p v-if="!touch" class="rg-hint">or press W, A, S or D to start</p>
+    </template>
 
-    <!-- pips: one per flash, fill as they complete -->
-    <div class="rg-pips">
-      <span
-        v-for="i in totalFlashes"
-        :key="i"
-        class="rg-pip"
-        :class="{ 'rg-pip--done': results.length >= i }"
-      />
+    <div v-else-if="phase === 'done'" class="panel">
+      <div role="status">
+        <p v-if="average" class="rg-time">{{ average }}<small>ms average</small></p>
+        <p class="panel__ask">{{ message }}</p>
+        <p v-if="average && misses" class="panel__note">Ones that got away: {{ misses }}</p>
+      </div>
+
+      <template v-if="average">
+        <label class="rg-age">
+          How old are you?
+          <input :value="age" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="age" @input="onAge" />
+        </label>
+        <p class="panel__note" role="status">{{ personal }}</p>
+      </template>
+
+      <div class="row">
+        <button class="button button--solid" @click="emit('again')">play again</button>
+        <router-link :to="{ query: {} }" class="button">all games</router-link>
+      </div>
+      <table v-if="average" class="rg-table">
+        <caption class="rg-sr">Reaction times to compare with</caption>
+        <tbody>
+          <tr v-for="([, age, times], i) in BANDS" :key="age" :class="{ 'rg-you': i === band }" :aria-current="i === band || undefined">
+            <th scope="row">age {{ age }}</th>
+            <td>{{ times }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <!-- done overlay -->
-    <Transition name="fade-up">
-      <div v-if="phase === 'done'" class="rg-done">
-        <div class="rg-done-score">
-          <span>{{ currentTapAvg >= 0 ? currentTapAvg + 'ms avg' : 'no hits' }}</span>
-          <span v-if="runCount > 1" class="rg-done-best">
-            {{ isNewBest ? 'new best!' : 'best: ' + bestAvgMs + 'ms' }}
-          </span>
-        </div>
-        <div class="rg-done-actions">
-          <button class="rg-btn board" @click="replay">again</button>
-          <button class="rg-btn rg-btn--primary board" @click="finish">done →</button>
-        </div>
-      </div>
-    </Transition>
-
-    <div class="rg-hint" aria-live="polite">{{ hint }}</div>
-    <div v-if="phase !== 'done'" class="rg-keys-hint">keys &nbsp;q w · a s</div>
+    <div v-else class="rg-hint" aria-live="polite">{{ hint }}</div>
 
   </div>
 </template>
 
+<script lang="ts">
+import { ref as sharedRef } from 'vue'
+// kept while the tab is open, so "play again" does not ask twice; never stored or sent
+const age = sharedRef('')
+</script>
+
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-const props = defineProps<{ difficulty: string }>()
-const emit = defineEmits<{ complete: [level: string, tapAvgMs: number] }>()
+const emit = defineEmits<{ again: [] }>()
 
-// ── Key bindings ───────────────────────────────────────────────────────────
-// Q W      top-left  top-right
-// A S      bot-left  bot-right
+// W is top middle, A S D sit under it
+const KEYS = ['w', 'a', 's', 'd']
+const touch = matchMedia('(pointer: coarse)').matches
 
-const KEY_LABELS = ['Q', 'W', 'A', 'S']
-const KEY_MAP: Record<string, number> = { q: 0, w: 1, a: 2, s: 3 }
-
-// ── Difficulty config ──────────────────────────────────────────────────────
-
-const CONFIG = {
-  easy:   { minCount: 4, maxCount: 7,  timeout: 2500, minGap: 700, maxGap: 1200 },
-  medium: { minCount: 6, maxCount: 9,  timeout: 1800, minGap: 420, maxGap: 780  },
-  hard:   { minCount: 9, maxCount: 12, timeout: 1100, minGap: 160, maxGap: 380  },
-} as const
-
-const THRESHOLDS = {
-  easy:   { high: 280, medium: 380 },
-  medium: { high: 230, medium: 330 },
-  hard:   { high: 200, medium: 280 },
-} as const
-
-type DiffKey = keyof typeof CONFIG
+const cfg = { minCount: 6, maxCount: 9, timeout: 1800, minGap: 420, maxGap: 780 }
 
 // ── State ──────────────────────────────────────────────────────────────────
 
-type Phase = 'ready' | 'waiting' | 'active' | 'done'
+type Phase = 'intro' | 'ready' | 'waiting' | 'active' | 'done'
 
-const phase          = ref<Phase>('ready')
+const phase          = ref<Phase>('intro')
 const results        = ref<number[]>([])
 const ringsPerButton = ref<number[][]>([[], [], [], []])
 const activeButton   = ref<number | null>(null)
-const lastTime       = ref<number | null>(null)
 const totalFlashes   = ref(0)
 
-// run-tracking for replay / best score
-const currentTapAvg = ref(-1)
-const bestAvgMs     = ref<number | null>(null)
-const runCount      = ref(0)
-const isNewBest     = ref(false)
-const currentLevel  = ref<string>('low')
+const message = ref('')
+const wrongButton = ref<number | null>(null)
+const average = ref(0)
+const misses = ref(0)
+
+// age averages supplied by Robbie: [under this many ms, age group, times shown]
+const BANDS: [under: number, age: string, times: string][] = [
+  [420, '20 to 29', 'under 420ms'],
+  [460, '30 to 39', '420–459ms'],
+  [500, '40 to 49', '460–499ms'],
+  [550, '50 to 59', '500–549ms'],
+  [Infinity, '60 or over', '550ms and over'],
+]
+// the row the player landed in, -1 if nothing was hit
+const band = computed(() =>
+  average.value ? BANDS.findIndex(([under]) => average.value < under) : -1
+)
+
+// a text box with no stepper, so keep only the digits
+function onAge(e: Event) {
+  const input = e.target as HTMLInputElement
+  age.value = input.value = input.value.replace(/\D/g, '')
+}
+
+// compares the band the time landed in with the band for the player's own age
+const personal = computed(() => {
+  const years = Number(age.value)
+  if (years < 5 || years > 120) return ''
+  const own = Math.min(4, Math.max(0, Math.floor(years / 10) - 2))
+  if (band.value < own) return `Look at you! At ${years}, you’ve got the reflexes of a spring chicken.`
+  if (band.value === own) return `Spot on! At ${years}, you’re right where you should be.`
+  return `At ${years}, you’re just warming up. Fancy another crack?`
+})
 
 let ringCounter     = 0
 let ringTimer:      ReturnType<typeof setInterval> | null = null
@@ -129,13 +147,6 @@ let flashStart      = 0
 let cancelled       = false
 
 // ── Derived ────────────────────────────────────────────────────────────────
-
-const cfg = computed(() => CONFIG[(props.difficulty as DiffKey) in CONFIG
-  ? (props.difficulty as DiffKey)
-  : 'medium'
-])
-
-const currentTimeout = computed(() => cfg.value.timeout)
 
 const progress = computed(() =>
   totalFlashes.value === 0 ? 0 : results.value.length / totalFlashes.value
@@ -181,11 +192,9 @@ function randomInt(min: number, max: number) {
 
 function recordMiss() {
   stopRings()
-  results.value.push(cfg.value.timeout)
-  lastTime.value = cfg.value.timeout
+  results.value.push(cfg.timeout)
   phase.value = 'waiting'
   activeButton.value = null
-  setTimeout(() => { if (lastTime.value === cfg.value.timeout) lastTime.value = null }, 850)
 }
 
 function runFlash(): Promise<void> {
@@ -202,7 +211,7 @@ function runFlash(): Promise<void> {
       recordMiss()
       pendingResolve = null
       resolve()
-    }, cfg.value.timeout)
+    }, cfg.timeout)
 
     pendingResolve = () => {
       clearTimeout(timer)
@@ -219,6 +228,8 @@ function onButtonTap(index: number) {
   pendingResolve = null
 
   if (index !== activeButton.value) {
+    wrongButton.value = index
+    setTimeout(() => (wrongButton.value = null), 350)
     recordMiss()
     resolve()
     return
@@ -226,23 +237,28 @@ function onButtonTap(index: number) {
 
   const rt = Date.now() - flashStart
   results.value.push(rt)
-  lastTime.value = rt
   phase.value = 'waiting'
   activeButton.value = null
-
-  setTimeout(() => { if (lastTime.value === rt) lastTime.value = null }, 850)
   resolve()
 }
 
+function start() {
+  if (phase.value !== 'intro') return
+  phase.value = 'ready'
+  runGame()
+}
+
 function onKeyDown(e: KeyboardEvent) {
-  const idx = KEY_MAP[e.key.toLowerCase()]
-  if (idx === undefined) return
+  const idx = KEYS.indexOf(e.key.toLowerCase())
+  // leave browser shortcuts alone, such as cmd+W
+  if (idx < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
   e.preventDefault()
-  onButtonTap(idx)
+  if (phase.value === 'intro') start()
+  else onButtonTap(idx)
 }
 
 async function runGame() {
-  const c     = cfg.value
+  const c     = cfg
   const count = randomInt(c.minCount, c.maxCount)
   totalFlashes.value = count
 
@@ -262,55 +278,24 @@ async function runGame() {
   if (!cancelled) endGame()
 }
 
-// ── End / replay ───────────────────────────────────────────────────────────
+// ── End ────────────────────────────────────────────────────────────────────
 
+// the average is of the lights you hit; misses are counted beside it
 function endGame() {
   phase.value = 'done'
-
-  const taps   = results.value.filter(r => r < cfg.value.timeout)
-  const tapAvg = taps.length > 0
-    ? Math.round(taps.reduce((a, b) => a + b, 0) / taps.length)
-    : -1
-
-  const avg = results.value.reduce((a, b) => a + b, 0) / results.value.length
-  const t   = THRESHOLDS[(props.difficulty as DiffKey) in THRESHOLDS
-    ? (props.difficulty as DiffKey)
-    : 'medium'
-  ]
-  currentLevel.value  = avg <= t.high ? 'high' : avg <= t.medium ? 'medium' : 'low'
-  currentTapAvg.value = tapAvg
-  runCount.value++
-
-  if (tapAvg > 0) {
-    isNewBest.value = bestAvgMs.value !== null && tapAvg < bestAvgMs.value
-    if (bestAvgMs.value === null || tapAvg < bestAvgMs.value) {
-      bestAvgMs.value = tapAvg
-    }
-  }
-}
-
-function finish() {
-  const finalMs = bestAvgMs.value ?? currentTapAvg.value
-  const t = THRESHOLDS[(props.difficulty as DiffKey) in THRESHOLDS
-    ? (props.difficulty as DiffKey)
-    : 'medium'
-  ]
-  const level = finalMs > 0
-    ? (finalMs <= t.high ? 'high' : finalMs <= t.medium ? 'medium' : 'low')
-    : 'low'
-  emit('complete', level, finalMs)
-}
-
-async function replay() {
-  results.value        = []
-  ringsPerButton.value = [[], [], [], []]
-  activeButton.value   = null
-  lastTime.value       = null
-  totalFlashes.value   = 0
-  cancelled            = false
-  phase.value          = 'ready'
-
-  await runGame()
+  const hits = results.value.filter(r => r < cfg.timeout)
+  misses.value = results.value.length - hits.length
+  average.value = hits.length ? Math.round(hits.reduce((a, b) => a + b, 0) / hits.length) : 0
+  const age = BANDS[band.value]?.[1]
+  message.value = !age
+    ? 'Were you making a cuppa? No worries, have another go!'
+    : average.value > 1000
+      ? 'The good news: you’ll be able to outrun a sloth!'
+    : band.value === 0
+      ? 'Woohoo! You’re sharp as a tack, likely in the prime of your life!'
+    : age === '60 or over'
+      ? 'Nice one! You react like someone 60 or over, wise and steady.'
+      : `Nice one! You react like a ${age} year old.`
 }
 
 // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -323,7 +308,6 @@ function cleanup() {
 }
 
 onMounted(() => {
-  runGame()
   window.addEventListener('keydown', onKeyDown)
 })
 
@@ -369,6 +353,79 @@ onUnmounted(() => {
   width: 260px;
 }
 
+@media (pointer: fine) {
+  .rg-arena {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-areas: '. w .' 'a s d';
+    width: 354px;
+  }
+  .rg-cell--w { grid-area: w; }
+  .rg-cell--a { grid-area: a; }
+  .rg-cell--s { grid-area: s; }
+  .rg-cell--d { grid-area: d; }
+}
+
+.rg-time {
+  font: 500 2.6rem var(--font-mono);
+  color: var(--amber);
+}
+.rg-time small {
+  font-size: 0.75rem;
+  margin-left: 0.4rem;
+  color: var(--text-dim);
+}
+
+/* quiet on purpose: the time is what should catch the eye */
+.rg-table {
+  width: min(16rem, 100%);
+  margin-top: 1.25rem;
+  border-collapse: collapse;
+  font: 0.68rem var(--font-mono);
+  color: var(--text-dim);
+  opacity: 0.75;
+}
+.rg-table th {
+  font-weight: 400;
+  text-align: left;
+}
+.rg-table td { text-align: right; }
+.rg-table th,
+.rg-table td {
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+.rg-table .rg-you { color: var(--amber-hi); }
+
+.rg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rg-age {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text-mid);
+}
+.rg-age input {
+  width: 4.5rem;
+  padding: 0.4rem 0.5rem;
+  font: 16px var(--font-mono); /* 16px stops phones zooming in */
+  color: var(--text-hi);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.rg-how {
+  max-width: 26rem;
+  text-align: center;
+}
+
 /* ── Cell ────────────────────────────────────────────────────────────── */
 .rg-cell {
   position: relative;
@@ -394,7 +451,7 @@ onUnmounted(() => {
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: #c0392b;
+  background: color-mix(in srgb, var(--amber) 32%, var(--bg));
   transition: background 0.08s ease, box-shadow 0.08s ease;
   position: relative;
   z-index: 2;
@@ -406,8 +463,10 @@ onUnmounted(() => {
   box-shadow: 0 0 24px 4px rgba(34, 197, 94, 0.35);
 }
 
-.rg-circle--done {
-  background: var(--border);
+/* brighter than the resting red, so a wrong hit is obvious */
+.rg-circle--wrong {
+  background: #ff3b30;
+  box-shadow: 0 0 28px 8px rgb(255 59 48 / .7);
 }
 
 /* ── Key label ───────────────────────────────────────────────────────── */
@@ -419,7 +478,7 @@ onUnmounted(() => {
   font-size: 1rem;
   letter-spacing: 0.1em;
   color: var(--text);
-  opacity: 0.35;
+  opacity: 0.6;
   pointer-events: none;
   z-index: 3;
 }
@@ -446,102 +505,6 @@ onUnmounted(() => {
   to   { transform: translate(-50%, -50%) scale(2.6); opacity: 0;    }
 }
 
-/* ── Reaction time flash ─────────────────────────────────────────────── */
-.rg-rt {
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  color: var(--text-dim);
-  white-space: nowrap;
-  min-height: 1em;
-}
-
-.rt-enter-active { transition: opacity 0.15s ease; }
-.rt-leave-active { transition: opacity 0.4s ease; }
-.rt-enter-from,
-.rt-leave-to     { opacity: 0; }
-
-/* ── Pips ────────────────────────────────────────────────────────────── */
-.rg-pips {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 260px;
-}
-
-.rg-pip {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--border);
-  transition: background 0.3s ease;
-}
-
-.rg-pip--done {
-  background: var(--text-dim);
-}
-
-/* ── Done overlay ────────────────────────────────────────────────────── */
-.rg-done {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.rg-done-score {
-  display: flex;
-  gap: 0.9rem;
-  align-items: baseline;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-}
-
-.rg-done-best {
-  font-size: 0.58rem;
-  opacity: 0.65;
-}
-
-.rg-done-actions {
-  display: flex;
-  gap: 1.75rem;
-}
-
-.rg-btn {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-family: inherit;
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  padding: 0.6rem 1.1rem;
-  cursor: pointer;
-}
-
-.rg-btn:hover {
-  color: var(--text);
-}
-
-.rg-btn:focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-.rg-btn--primary {
-  border-color: var(--text-dim);
-  color: var(--text);
-}
-
-.rg-btn--primary:hover {
-  color: #22c55e;
-}
-
-/* ── Fade-up transition ──────────────────────────────────────────────── */
-.fade-up-enter-active { transition: opacity 0.4s ease, transform 0.4s ease; }
-.fade-up-enter-from   { opacity: 0; transform: translateY(6px); }
-
 /* ── Hint ────────────────────────────────────────────────────────────── */
 .rg-hint {
   font-size: 0.65rem;
@@ -550,16 +513,8 @@ onUnmounted(() => {
   min-height: 1em;
 }
 
-.rg-keys-hint {
-  font-size: 0.52rem;
-  letter-spacing: 0.12em;
-  color: var(--text-dim);
-  opacity: 0.4;
-}
-
 @media (pointer: coarse) {
-  .rg-key,
-  .rg-keys-hint {
+  .rg-key {
     display: none;
   }
 }

@@ -1,5 +1,5 @@
 /* Background, scroll and hover effects. Colours come from the theme in global.css.
-   .board marks a container in the games. */
+   .board marks a card in the games library. */
 
 /* ── Drifting radial gradient ─────────────────────────────── */
 body::before {
@@ -83,8 +83,8 @@ body.marble-on .marble {
   display: block;
   animation: drop .35s cubic-bezier(.3, 1.8, .5, 1) !important;
 }
-/* a touch lighter, so it shows against the dark game screen */
-body.terminal-mode .marble {
+/* a touch lighter, so it shows against the dark games page */
+body.dark .marble {
   background-color: #3f7a60;
   opacity: .85;
 }
@@ -140,7 +140,7 @@ body .route li:hover { translate: 8px 0; }
   from { opacity: 0; transform: perspective(800px) translateY(36px) rotateX(-14deg); }
 }
 
-/* game panels appear mid-conversation, so they tip in once instead of on scroll */
+/* library cards can appear after the page has loaded, so they tip in once instead of on scroll */
 body .board {
   animation: reveal-card .5s ease-out backwards;
 }
