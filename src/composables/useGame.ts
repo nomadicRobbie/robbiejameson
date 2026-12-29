@@ -2,12 +2,9 @@ import { ref, reactive, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import type { Message, Choice, SceneId, GameState } from "@/types/game";
 import { useApi } from "./useApi";
-import { useUnlocked, SECTIONS } from "./useUnlocked";
-import { useCompleted } from "./useCompleted";
+import { useUnlocked } from "./useUnlocked";
 import { useRed } from "./useRed";
 import { useGreen } from "./useGreen";
-import { useYellow } from "./useYellow";
-import { useBlue } from "./useBlue";
 import { useProfile, type TraitLevel } from "./useProfile";
 import { CHAR_MS } from "@/config";
 
@@ -24,12 +21,9 @@ export function useGame() {
   const { submitAnswer } = useApi();
   const router = useRouter();
   const { unlock, unlocked } = useUnlocked();
-  const { markCompleted } = useCompleted();
 
   const { scenes: redScenes } = useRed();
   const { scenes: greenScenes } = useGreen();
-  const { scenes: yellowScenes } = useYellow();
-  const { scenes: blueScenes } = useBlue();
   const { set: setTrait, get, compareTraits } = useProfile();
 
   const state = reactive<GameState>({
@@ -39,7 +33,6 @@ export function useGame() {
     playerName: null,
     answeredQuestions: {},
     konami: 0,
-    score: 0,
   });
 
   const choices = ref<Choice[]>([]);
@@ -59,11 +52,9 @@ export function useGame() {
         msg("robbie", "a developer. Dunedin, NZ."),
         msg("robbie", "you must be here for a reason."),
         msg("robbie", "hopefully this will be worth your time."),
-        msg("robbie", "i built this to be a different experience for you."),
-        msg("robbie", "you probably spend a bit of time on portfolios."),
-        msg("robbie", "maybe you don't."),
-        msg("robbie", "either way, it's simple and weird and maybe a little fun."),
-        msg("robbie", "humour me, play the short games and you will find out evrything i have to share."),
+        msg("robbie", "this is what i do when procrastinating."),
+        msg("robbie", "it's simple and weird and maybe a little fun."),
+        msg("robbie", "procrastinate a little. play the short games."),
         msg("robbie", "maybe more..."),
         msg("robbie", "and if you find a bug, i would be glad to hear about it."),
         msg("narrator", "────────────────────────"),
@@ -72,16 +63,14 @@ export function useGame() {
       ],
       nextChoices: [
         { id: "c1", label: "let's go.", action: "intro" },
-        { id: "c_bypass", label: "no, i came here for the work.", action: "bypass_confirm" },
+        { id: "c_bypass", label: "no, i have work to do.", action: "goto:/" },
       ],
     }),
 
     intro: () => {
       const colorDefs = [
-        { id: "c_red",    label: "red",    action: "red",    path: "/experience" },
-        { id: "c_green",  label: "green",  action: "green",  path: "/builds"     },
-        { id: "c_yellow", label: "yellow", action: "yellow", path: "/about"      },
-        { id: "c_blue",   label: "blue",   action: "blue",   path: "/skills"     },
+        { id: "c_red",    label: "reaction test", action: "red",    path: "/experience" },
+        { id: "c_green",  label: "million dollar question", action: "green",  path: "/builds"     },
       ];
 
       const done = colorDefs.filter((c) => unlocked.has(c.path)).length;
@@ -89,65 +78,65 @@ export function useGame() {
       let messages: Message[];
       if (done === 0) {
         messages = [
-          msg("robbie", "i don't know what a standard portfolio should be."),
-          msg("robbie", "but i know what i want it to be."),
-          msg("robbie", "something i would enjoy exploring."),
-          msg("narrator", "four sections. each one locked."),
-          msg("narrator", "unlock sections by answering questions and making choices."),
-          msg("narrator", "unlock them all to see everything."),
-          msg("robbie", "will you pick one."),
+          msg("robbie", "three short games. pick any one."),
+          msg("narrator", "finish the first two to get a verdict."),
+          msg("narrator", "the marble maze is just for fun."),
         ];
       } else if (done === 1) {
         messages = [
-          msg("narrator", "one open."),
-          msg("robbie", "three left."),
-          msg("robbie", "which one?"),
-        ];
-      } else if (done === 2) {
-        messages = [
-          msg("narrator", "two open."),
-          msg("robbie", "halfway."),
-          msg("robbie", "which one?"),
-        ];
-      } else if (done === 3) {
-        messages = [
-          msg("narrator", "three open."),
-          msg("robbie", "last one."),
-          msg("robbie", "make it count."),
+          msg("narrator", "one down."),
+          msg("robbie", "one more for the verdict."),
         ];
       } else {
         messages = [
-          msg("robbie", "you got them all."),
-          msg("narrator", "nothing left to unlock."),
+          msg("robbie", "you got them both."),
+          msg("narrator", "play any of them again, as often as you like."),
         ];
       }
 
-      const nextChoices: Choice[] = colorDefs.map((c) =>
-        unlocked.has(c.path)
-          ? { id: c.id, label: `${c.label} — done`, action: c.action, disabled: true }
-          : { id: c.id, label: c.label, action: c.action },
-      );
+      // every game stays open; the tick just shows what you have finished
+      const nextChoices: Choice[] = colorDefs.map((c) => ({
+        id: c.id,
+        label: unlocked.has(c.path) ? `${c.label} ✓` : c.label,
+        action: c.action,
+      }));
+      // the extra game: replayable, and not part of the verdict
+      nextChoices.push({ id: "c_marble", label: "marble maze", action: "marble" });
 
       return { messages, nextChoices };
     },
 
-    bypass_confirm: () => ({
+    marble: () => ({
       messages: [
-        msg("robbie", "oh. shame."),
-        msg("robbie", "you're going to skip it."),
-        msg("robbie", "the interesting part"),
-        msg("robbie", "are you sure?")
+        msg("narrator", "marble maze."),
+        msg("narrator", "tilt the board to roll the marble into the glowing ring."),
+        msg("narrator", "you start with 1000 points. each hole you fall in costs 100."),
+        msg("narrator", "hit a wall hard and you wake the snatcher. run until it fades."),
+        msg("narrator", "shortcuts squeeze past a hole. hug the far side."),
       ],
       nextChoices: [
-        { id: "by_yes", label: "yes. just the work.", action: "bypass" },
-        { id: "by_no", label: "fine. let's play.", action: "intro" },
+        { id: "mm_go", label: "start", action: "marble_game" },
+        { id: "mm_back", label: "back to the games", action: "intro" },
       ],
     }),
 
-    bypass: () => ({
-      messages: [msg("robbie", "noted."), msg("narrator", "the plain version is through there.")],
-      nextChoices: [{ id: "bypass_nav", label: "through there", action: "goto:/bypass" }],
-    }),
+    marble_game: () => ({ messages: [], nextChoices: [] }),
+
+    marble_win: () => {
+      const falls = Number(get("marble_falls"));
+      const fallsText = falls === 0 ? "without a single fall." : `with ${falls} ${falls === 1 ? "fall" : "falls"}.`;
+      return {
+        messages: [
+          msg("narrator", `you made it in ${get("marble_seconds")} seconds, ${fallsText}`),
+          msg("narrator", `snatched: ${get("marble_snatched")}.`),
+          msg("narrator", `score: ${get("marble_points")} out of 1000.`),
+        ],
+        nextChoices: [
+          { id: "mm_again", label: "play again", action: "marble_game" },
+          { id: "mm_done", label: "back to the games", action: "intro" },
+        ],
+      };
+    },
 
     no: () => ({ messages: [], nextChoices: [] }),
 
@@ -169,8 +158,6 @@ export function useGame() {
     // ── Game lines (imported from composables) ──────────────────────────────
     ...redScenes,
     ...greenScenes,
-    ...yellowScenes,
-    ...blueScenes,
 
     // ── Placeholders needed by SceneId type ──────────────────────────────
     menu: () => ({ messages: [], nextChoices: [] }),
@@ -186,8 +173,6 @@ export function useGame() {
   const winRoutes: Partial<Record<SceneId, string>> = {
     red_win: "/experience",
     green_win: "/builds",
-    yellow_win: "/about",
-    blue_win: "/skills",
   };
 
   // ── Engine ────────────────────────────────────────────────────────────────
@@ -207,7 +192,6 @@ export function useGame() {
   async function goTo(action: string) {
     if (action.startsWith("goto:")) {
       const dest = action.slice(5);
-      if (dest === "/landing") markCompleted();
       router.push(dest);
       return;
     }
@@ -229,8 +213,12 @@ export function useGame() {
     if (winRoutes[sceneId]) {
       const dest = winRoutes[sceneId]!;
 
-      const sectionPaths = SECTIONS.map((s) => s.path);
-      const isLastSection = sectionPaths.includes(dest) && sectionPaths.filter((p) => unlocked.has(p)).length === 3;
+      // the verdict follows the first time both games have been finished, not every replay
+      const isLastSection = !unlocked.has(dest) && Object.values(winRoutes).filter((p) => unlocked.has(p!)).length === 1;
+      const replay: Choice[] = [
+        { id: "win_again", label: "play again", action: sceneId.replace("_win", "") },
+        { id: "win_games", label: "back to the games", action: "intro" },
+      ];
 
       unlock(dest);
 
@@ -238,10 +226,10 @@ export function useGame() {
         await sleep(600);
         await typeMessages(getVerdict());
         await sleep(400);
-        choices.value = [{ id: "win_nav", label: "open the portfolio", action: "goto:/landing" }];
+        choices.value = [...replay, { id: "win_nav", label: "back to the site", action: "goto:/" }];
       } else {
         await sleep(400);
-        choices.value = [{ id: "win_nav", label: "open the page", action: `goto:${dest}` }];
+        choices.value = [{ id: "win_nav", label: "open the page", action: `goto:${dest}` }, ...replay];
       }
       return;
     }
@@ -250,7 +238,6 @@ export function useGame() {
   }
 
   async function handleChoice(choice: Choice) {
-    if (choice.points !== undefined) state.score += choice.points;
     if (choice.sets) {
       for (const [key, value] of Object.entries(choice.sets)) {
         setTrait(key, value);
@@ -283,8 +270,6 @@ export function useGame() {
     choices.value = [
       { id: "c_red", label: "red", action: "red" },
       { id: "c_green", label: "green", action: "green" },
-      { id: "c_yellow", label: "yellow", action: "yellow" },
-      { id: "c_blue", label: "blue", action: "blue" },
     ];
   }
 
@@ -325,8 +310,6 @@ export function useGame() {
     const demonstrated = (get("confidence_demonstrated") ?? "medium") as TraitLevel;
     const confVerdict  = compareTraits(claimed, demonstrated);
     const greenTrack   = get("green_track") ?? "b";
-    const mazeResult   = get("blue_maze_result");
-    const comms        = state.score >= 9 ? "high" : state.score >= 5 ? "medium" : "low";
 
     const lines: Message[] = [];
 
@@ -355,36 +338,8 @@ export function useGame() {
       lines.push(msg("robbie", "that's a certain kind of clarity."));
     }
 
-    // yellow: communication under pressure
-    if (comms === "high") {
-      lines.push(msg("robbie", "you lean into the honest conversation, even when it's uncomfortable."));
-    } else if (comms === "medium") {
-      lines.push(msg("robbie", "you pick your moments with honesty. thoughtful about it."));
-    } else {
-      lines.push(msg("robbie", "you lead with care for the other person."));
-      lines.push(msg("robbie", "there's real value in that."));
-    }
-
-    // blue: maze approach
-    if (mazeResult === "clean") {
-      lines.push(msg("robbie", "you moved through the maze clean. minimal backtracking."));
-    } else if (mazeResult === "explorer") {
-      lines.push(msg("robbie", "you explored. dead ends and all."));
-      lines.push(msg("robbie", "some people call that inefficient. i call it thorough."));
-    }
-
-    // synthesis
-    if (confVerdict === "backed_up" && comms === "high") {
-      lines.push(msg("robbie", "self-aware and direct. that's a good combination to work with."));
-    } else if (confVerdict === "overconfident" && comms === "low") {
-      lines.push(msg("robbie", "you lean toward optimism in both directions. there are worse traits."));
-    } else if (confVerdict === "underestimated" && comms === "high") {
-      lines.push(msg("robbie", "you hold yourself to a higher standard than you'd hold others. i respect that."));
-    } else {
-      lines.push(msg("robbie", "that's the picture."));
-    }
-
-    lines.push(msg("robbie", "now go look at the work."));
+    lines.push(msg("robbie", "that's the picture."));
+    lines.push(msg("robbie", "now get back to work."));
 
     return lines;
   }

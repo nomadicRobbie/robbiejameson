@@ -1,7 +1,6 @@
 import { reactive } from 'vue'
 
 export type TraitLevel = 'high' | 'medium' | 'low'
-export type DifficultyLevel = 'easy' | 'medium' | 'hard'
 export type VerdictType = 'backed_up' | 'overconfident' | 'underestimated'
 
 const traits = reactive<Record<string, string>>({})

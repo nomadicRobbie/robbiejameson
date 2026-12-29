@@ -1,0 +1,17 @@
+# Robbie Jameson
+
+> Software developer in Dunedin, New Zealand, building web and mobile apps with AI integration, digital safety and cyber security in mind.
+
+## Services
+- Software development: web and mobile apps, APIs, sign-in, payments and deployment.
+- AI integration: AI features in software where they help, with careful review of AI-written code.
+- Digital safety and cyber security: passwordless sign-in, separated business data, careful handling of personal information.
+- Websites and online shops: sites and stores with simple admin for products, stock, orders and content.
+- Mobile apps: iOS and Android apps, often sharing one codebase with the web.
+- Graphic design and branding: design work alongside the build.
+
+## Pages
+- [Builds](https://robbiejameson.nz/builds): live and in-progress software
+- [Experience](https://robbiejameson.nz/experience)
+- [Skills](https://robbiejameson.nz/skills)
+- [About](https://robbiejameson.nz/about)

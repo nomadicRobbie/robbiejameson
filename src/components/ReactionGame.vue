@@ -63,8 +63,8 @@
           </span>
         </div>
         <div class="rg-done-actions">
-          <button class="rg-btn" @click="replay">again</button>
-          <button class="rg-btn rg-btn--primary" @click="finish">done →</button>
+          <button class="rg-btn board" @click="replay">again</button>
+          <button class="rg-btn rg-btn--primary board" @click="finish">done →</button>
         </div>
       </div>
     </Transition>
@@ -377,8 +377,9 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background: none;
-  border: none;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
   padding: 0;
 }
 
@@ -504,23 +505,21 @@ onUnmounted(() => {
 
 .rg-done-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 1.75rem;
 }
 
 .rg-btn {
-  background: none;
+  background: var(--bg-panel);
   border: 1px solid var(--border);
   color: var(--text-dim);
   font-family: inherit;
   font-size: 0.62rem;
   letter-spacing: 0.1em;
-  padding: 0.32rem 0.75rem;
+  padding: 0.6rem 1.1rem;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
 }
 
 .rg-btn:hover {
-  border-color: var(--text-dim);
   color: var(--text);
 }
 
@@ -536,7 +535,6 @@ onUnmounted(() => {
 }
 
 .rg-btn--primary:hover {
-  border-color: #22c55e;
   color: #22c55e;
 }
 

@@ -4,8 +4,7 @@
       <button
         v-for="choice in choices"
         :key="choice.id"
-        class="choice"
-        :disabled="choice.disabled"
+        class="choice board"
         @click="emit('select', choice)"
       >
         {{ choice.label }}
@@ -24,22 +23,24 @@ const emit = defineEmits<{ select: [choice: Choice] }>()
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  align-items: flex-start;
+  gap: 1.25rem;
   margin-top: 1.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--border);
 }
 
 .choice {
-  background: transparent;
-  border: none;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-width: 17rem;
   color: var(--text);
   font-family: var(--font);
   font-size: 0.82rem;
-  padding: 0.5rem 0;
+  padding: 0.8rem 1.1rem;
   text-align: left;
   cursor: pointer;
-  transition: color 0.15s;
   letter-spacing: 0.02em;
 }
 
@@ -55,11 +56,6 @@ const emit = defineEmits<{ select: [choice: Choice] }>()
 
 .choice:hover::before {
   color: var(--amber);
-}
-
-.choice:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 .choice:focus-visible {

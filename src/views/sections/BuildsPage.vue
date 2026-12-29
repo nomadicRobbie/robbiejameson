@@ -1,11 +1,11 @@
 <template>
   <div class="shell">
     <PortfolioTopbar />
-    <main class="page">
+    <main class="page page--wide">
       <SectionHead
         label="builds"
         title="Things I've shipped or shipping."
-        lede="Click any to expand and see details. This is a living document, so check back for updates."
+        lede="This is a living document, so check back for updates."
       />
       <div class="section-body">
         <section
@@ -15,84 +15,47 @@
           :class="'d-' + (4 + gi)"
         >
           <header class="build-group__head">
-            <span class="build-group__label">
+            <h2 class="build-group__label">
               <span class="bracket">[</span>{{ g.label }}<span class="bracket">]</span>
-            </span>
+            </h2>
             <span class="build-group__count">
               {{ g.items.length }} {{ g.items.length === 1 ? 'entry' : 'entries' }}
             </span>
           </header>
           <p class="build-group__lede">{{ g.lede }}</p>
-          <div class="builds">
-            <article
-              v-for="(b, bi) in g.items"
-              :key="b.id"
-              class="build"
-              :class="{ 'is-open': open === b.id }"
-            >
-              <button
-                class="build__head"
-                :aria-expanded="open === b.id"
-                :aria-controls="`build-body-${b.id}`"
-                @click="toggle(b.id)"
-              >
-                <span class="build__num">
-                  <span class="build__caret">›</span> {{ String(bi + 1).padStart(2, '0') }}
-                </span>
-                <div>
-                  <div :id="`build-title-${b.id}`" class="build__name">{{ b.title }}</div>
-                  <div v-if="b.subtitle" class="build__sub">{{ b.subtitle }}</div>
-                </div>
-                <span class="build__year">{{ b.year ?? '' }}</span>
-              </button>
-              <div
-                :id="`build-body-${b.id}`"
-                class="build__body"
-                role="region"
-                :aria-labelledby="`build-title-${b.id}`"
-              >
-                <div class="build__inner">
-                  <div class="build__panel">
-                    <!-- Screenshot or shimmer placeholder -->
-                    <div class="build__shot">
-                      <img
-                        v-if="b.screenshot"
-                        :src="b.screenshot"
-                        :alt="b.title + ' screenshot'"
-                        class="build__shot-img"
-                        @error="(e) => (e.target as HTMLImageElement).style.display = 'none'"
-                      />
-                      <span v-if="!b.screenshot" class="build__shot-label">screenshot coming</span>
-                    </div>
-                    <!-- Description -->
-                    <div class="build__notes">
-                      <p>{{ b.description }}</p>
-                      <p v-if="b.longDescription">{{ b.longDescription }}</p>
-                    </div>
-                    <!-- Highlights -->
-                    <ul v-if="b.highlights?.length" class="build__highlights">
-                      <li v-for="h in b.highlights" :key="h">{{ h }}</li>
-                    </ul>
-                    <!-- Meta -->
-                    <dl class="build__meta">
-                      <div class="row">
-                        <dt>stack</dt>
-                        <dd>{{ b.stack.join(', ') }}</dd>
-                      </div>
-                      <div class="row">
-                        <dt>role</dt>
-                        <dd>{{ b.role }}<span v-if="b.roleNote"> · {{ b.roleNote }}</span></dd>
-                      </div>
-                      <div v-if="b.url" class="row">
-                        <dt>site</dt>
-                        <dd><a :href="b.url" target="_blank" rel="noopener" class="build__link">{{ b.url }}</a></dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
+
+          <article v-for="b in g.items" :key="b.id" class="project">
+            <a :href="b.url" target="_blank" rel="noopener" class="project__shot">
+              <img :src="b.screenshot" :alt="b.title + ' screenshot'" loading="lazy" />
+            </a>
+            <div class="project__body">
+              <div>
+                <h3 class="project__name">{{ b.title }}</h3>
+                <p class="project__meta">
+                  {{ b.subtitle }} · {{ b.year }}<br />
+                  {{ b.role }}<span v-if="b.roleNote"> · {{ b.roleNote }}</span>
+                </p>
               </div>
-            </article>
-          </div>
+              <p>{{ b.description }}</p>
+              <p v-if="b.longDescription">{{ b.longDescription }}</p>
+              <ul v-if="b.highlights?.length" class="project__highlights">
+                <li v-for="h in b.highlights" :key="h">{{ h }}</li>
+              </ul>
+              <div v-if="b.challenges?.length" class="project__challenges">
+                <h4>problems and fixes</h4>
+                <dl>
+                  <template v-for="c in b.challenges" :key="c.problem">
+                    <dt>{{ c.problem }}</dt>
+                    <dd>{{ c.fix }}</dd>
+                  </template>
+                </dl>
+              </div>
+              <div class="project__stack">
+                <span v-for="t in b.stack" :key="t" class="chip">{{ t }}</span>
+              </div>
+              <a v-if="b.url" :href="b.url" target="_blank" rel="noopener" class="peek__more">visit site →</a>
+            </div>
+          </article>
         </section>
       </div>
     </main>
@@ -101,69 +64,72 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 import PortfolioTopbar from '@/components/PortfolioTopbar.vue'
 import PortfolioFooter from '@/components/PortfolioFooter.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import { publicBuilds } from '@/builds'
 
-const open = ref(publicBuilds[0]?.id ?? '')
-
-const groups = computed(() => {
-  const live = publicBuilds.filter(b => b.status === 'live')
-  const inDev = publicBuilds.filter(b => b.status === 'in-dev')
-  const result = []
-  if (live.length) result.push({ id: 'live', label: 'live', lede: 'Shipped, running and maintained.', items: live })
-  if (inDev.length) result.push({ id: 'in-dev', label: 'in development', lede: 'Active builds — not done yet.', items: inDev })
-  return result
-})
-
-function toggle(id: string) {
-  open.value = open.value === id ? '' : id
-}
+const groups = [
+  { id: 'live', label: 'live', lede: 'Shipped, running and maintained.' },
+  { id: 'in-dev', label: 'in development', lede: 'Active builds — not done yet.' },
+]
+  .map(g => ({ ...g, items: publicBuilds.filter(b => b.status === g.id) }))
+  .filter(g => g.items.length)
 </script>
 
 <style scoped>
-.build__shot {
-  position: relative;
+.project {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--border);
 }
-.build__shot-img {
+
+.project__shot img {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border: 1px solid var(--border);
-  border-radius: 2px;
-  display: block;
+  border-radius: 4px;
 }
-.build__shot-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  letter-spacing: 0.08em;
-}
-.build__highlights {
-  list-style: none;
+
+.project__body {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.88rem;
+  gap: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.7;
   color: var(--text-mid);
-  line-height: 1.6;
 }
-.build__highlights li::before {
+.project__name {
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--text-hi);
+}
+.project__meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+.project__highlights { list-style: none; }
+.project__highlights li::before {
   content: '— ';
   color: var(--amber);
-  font-family: var(--font-mono);
 }
-.build__link {
-  color: var(--amber);
-  text-decoration: none;
-  transition: color .15s;
+.project__stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
-.build__link:hover {
-  color: var(--amber-hi);
+
+@media (max-width: 720px) {
+  .project { grid-template-columns: 1fr; gap: 1.25rem; }
 }
+.project__challenges h4 { font: inherit; font-size: .75rem; letter-spacing: .1em; color: var(--text-lo); margin: 0 0 .6rem; }
+.project__challenges dl { margin: 0; }
+.project__challenges dt { color: var(--text-hi); }
+.project__challenges dd { margin: .2rem 0 .9rem; padding-left: .8rem; border-left: 2px solid var(--amber); }
 </style>

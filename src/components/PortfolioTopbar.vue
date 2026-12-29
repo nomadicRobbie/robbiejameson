@@ -1,10 +1,7 @@
 <template>
   <header class="topbar">
     <div class="topbar__inner">
-      <router-link :to="completed ? '/landing' : '/'" class="topbar__name">
-        <span v-if="showName">ROBBIE JAMESON</span>
-        <span v-else>CONTINUE PLAYING</span>
-      </router-link>
+      <router-link to="/" class="topbar__name">ROBBIE JAMESON</router-link>
 
       <!-- Desktop nav -->
       <nav class="app-nav">
@@ -15,11 +12,6 @@
           class="nav-link"
         >{{ s.label }}</router-link>
       </nav>
-
-      <div class="topbar__right">
-        <span class="status-dot" />
-        <span>online</span>
-      </div>
 
       <!-- Mobile hamburger -->
       <button
@@ -67,16 +59,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { useUnlocked, SECTIONS } from '@/composables/useUnlocked'
-import { useCompleted } from '@/composables/useCompleted'
+import { SECTIONS } from '@/composables/useUnlocked'
 
-const { unlocked, isUnlocked } = useUnlocked()
-const { completed } = useCompleted()
-
-const sections  = computed(() => SECTIONS.filter(s => isUnlocked(s.path)))
-const showName  = computed(() => unlocked.size === 0 || unlocked.size >= SECTIONS.length)
+const sections = [...SECTIONS, { path: '/procrastinate', label: 'procrastinate' }]
 
 const menuOpen       = ref(false)
 const menuBtnRef     = ref<HTMLButtonElement | null>(null)

@@ -1,20 +1,16 @@
 <template>
+  <div class="game-shell">
+  <PortfolioTopbar />
   <div class="game" @keydown="onKeyDown" tabindex="0" ref="gameEl">
 
-    <header class="topbar">
-      <TopbarName />
-      <AppNav />
-      <span class="topbar__status">
-        <span v-if="state.score !== 0" class="topbar__score">{{ state.score }}</span>
-        <span class="status-dot" :class="{ idle: !isTyping }">
-          <span class="sr-only">{{ isTyping ? 'active' : 'idle' }}</span>
-        </span>
-      </span>
-    </header>
+    <p v-if="!isMarbleGame" class="tagline">procrastinate a little. this is what i do when procrastinating.</p>
+    <p v-if="gameName" class="game-name">{{ gameName }}</p>
 
     <main class="terminal" ref="scrollEl">
-      <div class="messages">
+      <div class="messages" :class="{ 'messages--maze': isMarbleGame }">
+        <!-- the maze takes the whole screen, so the chat steps aside -->
         <TerminalMessage
+          v-show="!isMarbleGame"
           v-for="message in state.history"
           :key="message.id"
           :message="message"
@@ -35,9 +31,10 @@
           :difficulty="difficulty"
           @complete="onReactionGameComplete"
         />
-        <MazeGame
-          v-else-if="isMazeGame"
-          @complete="onMazeComplete"
+        <MarbleMaze
+          v-else-if="isMarbleGame"
+          @complete="onMarbleComplete"
+          @quit="goTo('intro')"
         />
         <ChoicePanel
           v-else
@@ -52,20 +49,20 @@
     </footer>
 
   </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import type { Choice } from '@/types/game'
 import { useGame } from '@/composables/useGame'
 import { useProfile } from '@/composables/useProfile'
 import TerminalMessage from '@/components/TerminalMessage.vue'
 import ChoicePanel from '@/components/ChoicePanel.vue'
 import ReactionGame from '@/components/ReactionGame.vue'
-import MazeGame from '@/components/MazeGame.vue'
+import MarbleMaze from '@/components/MarbleMaze.vue'
 import TextInput from '@/components/TextInput.vue'
-import AppNav from '@/components/AppNav.vue'
-import TopbarName from '@/components/TopbarName.vue'
+import PortfolioTopbar from '@/components/PortfolioTopbar.vue'
 
 const {
   state,
@@ -83,20 +80,29 @@ const {
 const { traits } = useProfile()
 const difficulty = computed(() => traits['red_difficulty'] ?? 'medium')
 const isReactionGame = computed(() => state.currentScene === 'red_game')
-const isMazeGame = computed(() => state.currentScene === 'blue_game')
+const isMarbleGame = computed(() => state.currentScene === 'marble_game')
+
+// which game the current scene belongs to, shown as a label above it
+const GAMES: [RegExp, string][] = [
+  [/^red/, 'reaction test'],
+  [/^green/, 'million dollar question'],
+  [/^marble/, 'marble maze'],
+]
+const gameName = computed(() => GAMES.find(([re]) => re.test(state.currentScene))?.[1])
+
+function onMarbleComplete(points: number, falls: number, snatched: number, seconds: number) {
+  completeGame('marble_win', {
+    marble_points: String(points),
+    marble_falls: String(falls),
+    marble_snatched: String(snatched),
+    marble_seconds: String(seconds),
+  })
+}
 
 function onReactionGameComplete(level: string, tapAvgMs: number) {
   completeGame('red_win', {
     confidence_demonstrated: level,
     confidence_demonstrated_ms: String(tapAvgMs),
-  })
-}
-
-function onMazeComplete(deadEnds: number, totalMoves: number) {
-  completeGame('blue_win', {
-    blue_maze_result: deadEnds <= 1 ? 'clean' : 'explorer',
-    blue_maze_dead_ends: String(deadEnds),
-    blue_maze_moves: String(totalMoves),
   })
 }
 
@@ -125,15 +131,26 @@ function onKeyDown(e: KeyboardEvent) {
   handleKonami(e.keyCode)
 }
 
+onUnmounted(() => document.body.classList.remove('terminal-mode'))
+
 onMounted(async () => {
+  document.body.classList.add('terminal-mode')
   gameEl.value?.focus()
   await startGame()
 })
 </script>
 
 <style scoped>
+.game-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
 .game {
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   max-width: 660px;
@@ -141,42 +158,22 @@ onMounted(async () => {
   outline: none;
 }
 
-/* ── Topbar ─────────────────────────────────────── */
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  z-index: 10;
-}
-
-.topbar__status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.topbar__score {
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
+.tagline {
+  padding: 1rem 0 0.75rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
-.status-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--border);
-  transition: background 0.4s;
-}
-
-.status-dot.idle {
-  background: var(--amber);
+.game-name {
+  align-self: flex-start;
+  margin: 0.5rem 0;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
 }
 
 /* ── Terminal ────────────────────────────────────── */
@@ -199,7 +196,12 @@ onMounted(async () => {
   gap: 0.6rem;
   margin-top: auto;
   flex-shrink: 0;
-  padding: 2rem 0 3rem;
+  padding: 2rem 0.75rem 3rem; /* room for cards to lift and tip */
+}
+
+.messages--maze {
+  margin-block: auto;
+  padding-block: 0.5rem;
 }
 
 /* ── Cursor ──────────────────────────────────────── */
@@ -218,7 +220,6 @@ onMounted(async () => {
   justify-content: space-between;
   padding: 0.75rem 0;
   border-top: 1px solid var(--border);
-  background: var(--bg);
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   color: var(--text-dim);

@@ -6,6 +6,13 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "--host"],
       "port": 5173
+    },
+    {
+      "name": "porto-phone",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/phone-test.mjs"],
+      "port": 5174,
+      "url": "https://localhost:5174"
     }
   ]
 }

@@ -10,8 +10,6 @@ export type SceneId =
   | 'easter_egg'
   | 'end'
   | 'no'
-  | 'bypass'
-  | 'bypass_confirm'
   // Red path — Experience (tests: confidence)
   | 'red'
   | 'red_q2'
@@ -26,23 +24,10 @@ export type SceneId =
   | 'green_c_q2' | 'green_c_q3' | 'green_c_q4' | 'green_c_q5'
   | 'green_win'
   | 'green_lose'
-  // Yellow path — About
-  | 'yellow'
-  | 'y_a_reaction' | 'y_b_reaction' | 'y_c_reaction'
-  | 'yellow_q2'
-  | 'y2_a_reaction' | 'y2_b_reaction' | 'y2_c_reaction'
-  | 'yellow_q3'
-  | 'y3_a_reaction' | 'y3_b_reaction' | 'y3_c_reaction'
-  | 'yellow_final'
-  | 'yellow_win'
-  | 'yellow_lose'
-  // Blue path — Skills (tests: problem-solving approach)
-  | 'blue'
-  | 'blue_q2'
-  | 'blue_maze_intro'
-  | 'blue_game'
-  | 'blue_win'
-  | 'blue_lose'
+  // Marble maze
+  | 'marble'
+  | 'marble_game'
+  | 'marble_win'
 
 export interface Message {
   id: string
@@ -56,8 +41,6 @@ export interface Choice {
   id: string
   label: string
   action: string
-  points?: number
-  disabled?: boolean
   sets?: Record<string, string>
 }
 
@@ -68,5 +51,4 @@ export interface GameState {
   playerName: string | null
   answeredQuestions: Record<string, string>
   konami: number
-  score: number
 }

@@ -21,6 +21,7 @@ export interface Build {
   screenshot?: string
   stack: string[]
   highlights?: string[]
+  challenges?: { problem: string; fix: string }[]
   internalOnly?: boolean
   year?: number
 }
@@ -41,6 +42,12 @@ const eto: Build = {
     'Client portal for product and inventory management',
     'Order status flow: placed → packed → posted',
     'Stripe payment integration',
+  ],
+  challenges: [
+    {
+      problem: 'Sign-in on the client portal misbehaved once it was talking to the live backend.',
+      fix: 'Logged both ends to follow each request through, then fixed the token handling and put the whole API under one path.',
+    },
   ],
   url: 'https://earthtooven.co.uk/',
   screenshot: '/screenshots/eto.png',
@@ -73,11 +80,11 @@ const beamy: Build = {
   subtitle: 'Point of Sale platform',
   status: 'live',
   role: 'contributor',
-  roleNote: 'marketing site — also core platform developer',
+  roleNote: 'marketing site — was also a core platform developer',
   description:
-    'Marketing site for Beamy, the POS platform I help build and maintain. The underlying platform handles real-time order state across multiple terminals, subscription billing, payment processing, and CouchDB data management.',
+    'Marketing site for Beamy, the POS platform I helped build and maintain. The underlying platform handles real-time order state across multiple terminals, subscription billing, payment processing, and CouchDB data management.',
   longDescription:
-    'At Beamy I work across the full production POS system — real retail environments, real customers, real consequences when things break. The platform uses a Vue 3 frontend with real-time WebSocket updates, an Elixir/Phoenix backend, Stripe for subscription and payment flows, and CouchDB for data persistence. I also work with Swift and Kotlin to keep the experience cohesive across surfaces.',
+    'At Beamy I worked across the full production POS system — real retail environments, real customers, real consequences when things break. The platform uses a Vue 3 frontend with real-time WebSocket updates, an Elixir/Phoenix backend, Stripe for subscription and payment flows, and CouchDB for data persistence. I also worked with Swift and Kotlin to keep the experience cohesive across surfaces.',
   highlights: [
     'Real-time WebSocket-driven order state across devices',
     'Stripe subscription billing and failed payment handling',
@@ -90,25 +97,60 @@ const beamy: Build = {
   year: 2024,
 }
 
-// ─── In development ────────────────────────────────────────────────────────────
-
 const blnk: Build = {
   id: 'blnk',
   title: 'blnk.nz',
-  subtitle: 'Work in progress',
-  status: 'in-dev',
+  subtitle: 'Operations management for small teams',
+  status: 'live',
   role: 'solo',
-  roleNote: 'full ecosystem',
+  roleNote: 'design to deployment',
   description:
-    'Full-stack ecosystem in active development. The frontend is live; backend services and remaining features are ongoing.',
+    'A modular operations platform for teams of around 5 to 50 people: the ones who have outgrown spreadsheets but have no use for enterprise software. A business switches on only what it needs and its team uses it on web or mobile.',
+  longDescription:
+    'The modules cover compliance, assets, scheduling, rosters, orders, analytics and locations. I built the whole thing: the app, the API behind it, sign-in with passkeys or email codes, billing, and the public site. The idea comes straight from years in hospitality, using tools that never quite fit.',
   highlights: [
-    'Frontend live at blnk.nz',
-    'Nuxt + TypeScript frontend',
-    'Fastify backend in development',
+    'One app for web, iOS and Android',
+    'Passwordless sign-in with passkeys or email codes',
+    'Each business’s data kept separate',
+    'Modules switched on and billed one at a time',
+  ],
+  challenges: [
+    {
+      problem: 'A sign-in token could be perfectly genuine and still belong to a different business.',
+      fix: 'Every client backend now rejects any token that was not issued for it. A valid signature is not enough.',
+    },
+    {
+      problem: 'When someone switched accounts, work belonging to the last person could get tangled with the next.',
+      fix: 'Tied the session and the offline queue to whoever is signed in. Writing tests for it turned up three more bugs, which I fixed too.',
+    },
+    {
+      problem: 'One map tile failing to load showed “Map unavailable” and never recovered.',
+      fix: 'A missing tile is now skipped and the map carries on. Only a real map failure shows the fallback.',
+    },
   ],
   url: 'https://blnk.nz',
   screenshot: '/screenshots/blnk.png',
-  stack: ['Nuxt', 'TypeScript', 'Fastify'],
+  stack: ['React / React Native', 'Expo', 'TypeScript', 'Fastify', 'PostgreSQL', 'Stripe', 'Nuxt'],
+  year: 2026,
+}
+
+// ─── In development ────────────────────────────────────────────────────────────
+
+const multiples: Build = {
+  id: 'multiples-otago',
+  title: 'Multiples Otago',
+  subtitle: 'Twins and triplets club',
+  status: 'in-dev',
+  role: 'team',
+  description:
+    'A new website for a volunteer-run club that has supported Otago families with twins, triplets and more since 1972. It gives parents one place to find help, see what is on and join.',
+  highlights: [
+    'Membership, events and support pages',
+    'Directory of local and national support',
+    'A quick way for new parents to say their babies have arrived',
+  ],
+  screenshot: '/screenshots/multiples.jpg',
+  stack: ['Nuxt', 'Vue 3'],
   year: 2026,
 }
 
@@ -124,10 +166,13 @@ export const builds: Build[] = [
   eto,
   gelatoJunkie,
   beamy,
-  // In development
   blnk,
+  // In development
+  multiples,
 ]
 
-export const liveBuilds = builds.filter(b => b.status === 'live')
-export const inDevBuilds = builds.filter(b => b.status === 'in-dev')
 export const publicBuilds = builds.filter(b => !b.internalOnly)
+
+/** Names of the public builds whose stack lists this skill. */
+export const usedIn = (name: string) =>
+  publicBuilds.filter(b => b.stack.includes(name)).map(b => b.title).join(', ')
