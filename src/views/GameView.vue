@@ -14,6 +14,7 @@
               <span :class="['cover', `cover--${g.id}`]" aria-hidden="true">
                 <template v-if="g.id === 'reaction'"><i /><i /><i /><i /></template>
                 <template v-else-if="g.id === 'maze'"><i /><i /><i /></template>
+                <template v-else-if="g.id === 'balance'"><i /><i /></template>
                 <template v-else>$1M</template>
               </span>
               <span class="game__body">
@@ -42,6 +43,8 @@
 
         <QuizGame v-else-if="game.id === 'million'" @again="restart" />
 
+        <BalanceGame v-else-if="game.id === 'balance'" @again="restart" />
+
         <div v-if="result" class="panel">
           <p class="panel__ask">{{ result[0] }}</p>
           <p v-for="line in result.slice(1)" :key="line" class="panel__note">{{ line }}</p>
@@ -65,11 +68,13 @@ import SectionHead from '@/components/SectionHead.vue'
 import ReactionGame from '@/components/ReactionGame.vue'
 import MarbleMaze from '@/components/MarbleMaze.vue'
 import QuizGame from '@/components/QuizGame.vue'
+import BalanceGame from '@/components/BalanceGame.vue'
 
 const GAMES = [
   { id: 'reaction', name: 'Reaction test', blurb: 'A light turns green. How fast can you hit it?' },
   { id: 'maze', name: 'Marble maze', blurb: 'Tilt the board, dodge the holes, don’t wake the snatcher. 1000 points, less 100 for each slip.' },
   { id: 'million', name: 'Million dollar question', blurb: 'You’ve just won a million. Ten questions about what you’d really do with it.' },
+  { id: 'balance', name: 'Knife edge', blurb: 'A plank, a pointed rail and no end in sight. How far can you get?' },
 ]
 
 const route = useRoute()
@@ -150,6 +155,26 @@ function onMaze(points: number, falls: number, snatched: number, seconds: number
   height: 2.2rem;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 30%, #fff 0 7%, #3f7a60 30%, #0c1a14);
+}
+
+/* a plank tipping on the point of the rail */
+.cover--balance i { position: absolute; left: 50%; }
+.cover--balance i:nth-child(1) {
+  top: calc(55% - 0.6rem);
+  width: 70%;
+  height: 0.6rem;
+  border-radius: 2px;
+  background: #e8f0ea;
+  transform: translateX(-50%) rotate(-7deg);
+  transform-origin: bottom;
+}
+.cover--balance i:nth-child(2) {
+  top: 55%;
+  bottom: 0;
+  width: 4.5rem;
+  translate: -50%;
+  background: #5aa372;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .cover--million {

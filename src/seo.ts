@@ -24,7 +24,7 @@ export const PAGES: Record<string, { title: string; description: string }> = {
   },
   '/procrastinate': {
     title: 'Procrastinate | Robbie Jameson',
-    description: 'A few small games: a reaction test, a quiz and a marble maze.',
+    description: 'A few small games: a reaction test, a quiz, a marble maze and a balancing act.',
   },
 }
 
