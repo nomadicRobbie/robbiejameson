@@ -11,8 +11,8 @@
           {{ PROFILE.role }}<span class="sep">&middot;</span>{{ PROFILE.location }}
         </p>
         <p class="summary rise d-3">
-          Self-taught developer building web, mobile and point-of-sale software,
-          after years running kitchens, lodges and shop floors.
+          I spent years running kitchens, lodges and shop floors. Now I build the
+          software I wish I’d had, and anything I like the sound of.
         </p>
         <div class="actions rise d-3">
           <router-link to="/builds" class="button button--solid">see the work</router-link>
