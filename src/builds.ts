@@ -50,7 +50,7 @@ const eto: Build = {
     },
   ],
   url: 'https://earthtooven.co.uk/',
-  screenshot: '/screenshots/eto.png',
+  screenshot: '/screenshots/eto.webp',
   stack: ['Vue 3', 'Flask', 'MongoDB', 'Stripe'],
   year: 2023,
 }
@@ -69,7 +69,7 @@ const gelatoJunkie: Build = {
     'Cake ordering page built but not shipped (client decision)',
   ],
   url: 'https://gelatojunkie.nz/',
-  screenshot: '/screenshots/gelato.png',
+  screenshot: '/screenshots/gelato.webp',
   stack: ['Vue 3', 'Static'],
   year: 2022,
 }
@@ -92,7 +92,7 @@ const beamy: Build = {
     'Fault-tolerant high-transaction environment',
   ],
   url: 'https://beamy.nz/',
-  screenshot: '/screenshots/beamy.png',
+  screenshot: '/screenshots/beamy.webp',
   stack: ['Vue 3', 'Elixir', 'Phoenix', 'WebSockets', 'Stripe', 'CouchDB'],
   year: 2024,
 }
@@ -129,7 +129,7 @@ const blnk: Build = {
     },
   ],
   url: 'https://blnk.nz',
-  screenshot: '/screenshots/blnk.png',
+  screenshot: '/screenshots/blnk.webp',
   stack: ['React / React Native', 'Expo', 'TypeScript', 'Fastify', 'PostgreSQL', 'Stripe', 'Nuxt'],
   year: 2026,
 }
